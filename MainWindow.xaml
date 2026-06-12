@@ -1,0 +1,50 @@
+<Window
+    x:Class="GPS_3.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:GPS_3"
+    Title="GPS Time Sync">
+    <Grid Padding="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock VerticalAlignment="Center" Text="COM Port:"/>
+            <TextBox x:Name="ComPortTextBox" Width="80" Text="COM5"/>
+            <TextBlock VerticalAlignment="Center" Text="Baud:"/>
+            <TextBox x:Name="BaudTextBox" Width="80" Text="9600"/>
+            <Button x:Name="ConnectButton" Content="Connect" Click="ConnectButton_Click"/>
+            <Button x:Name="DisconnectButton" Content="Disconnect" Click="DisconnectButton_Click" IsEnabled="False"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="0,12,0,12" Spacing="8">
+            <TextBlock Text="Latest NMEA (raw):" FontWeight="SemiBold"/>
+            <TextBox x:Name="RawNmeaTextBox" Height="60" IsReadOnly="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
+                <StackPanel>
+                    <TextBlock Text="GPS UTC Time:" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="GpsUtcText" Text="n/a"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Text="GPS Local Time:" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="GpsLocalText" Text="n/a"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Text="System Time:" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="SystemTimeText" Text="n/a"/>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="UpdateSystemTimeButton" Content="Set PC Time from GPS" Click="UpdateSystemTimeButton_Click" IsEnabled="False"/>
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="Gray"/>
+        </StackPanel>
+    </Grid>
+</Window>

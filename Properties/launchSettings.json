@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "GPS_3 (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "GPS_3 (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
