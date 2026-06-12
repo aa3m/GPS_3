@@ -13,7 +13,8 @@
 
         <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock VerticalAlignment="Center" Text="COM Port:"/>
-            <TextBox x:Name="ComPortTextBox" Width="80" Text="COM5"/>
+            <ComboBox x:Name="ComPortComboBox" Width="120" IsEditable="True" HorizontalAlignment="Left"/>
+            <Button x:Name="RefreshPortsButton" Content="Refresh" Click="RefreshPortsButton_Click"/>
             <TextBlock VerticalAlignment="Center" Text="Baud:"/>
             <TextBox x:Name="BaudTextBox" Width="80" Text="9600"/>
             <Button x:Name="ConnectButton" Content="Connect" Click="ConnectButton_Click"/>

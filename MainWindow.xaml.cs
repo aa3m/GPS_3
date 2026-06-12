@@ -29,11 +29,41 @@ namespace GPS_3
                 // ignore if AppWindow/Resize unavailable (platform/tooling differences)
             }
 
+            // populate COM port list
+            PopulateComPorts();
+
             _uiQueue = DispatcherQueue.GetForCurrentThread();
             UpdateSystemTimeDisplay();
             var timer = new System.Timers.Timer(1000);
             timer.Elapsed += (_, __) => _uiQueue.TryEnqueue(() => UpdateSystemTimeDisplay());
             timer.Start();
+        }
+
+        private void PopulateComPorts()
+        {
+            try
+            {
+                var ports = SerialPort.GetPortNames();
+                ComPortComboBox.ItemsSource = ports;
+                if (ports.Length > 0)
+                {
+                    ComPortComboBox.SelectedIndex = 0;
+                }
+                else
+                {
+                    ComPortComboBox.SelectedIndex = -1;
+                    ComPortComboBox.Text = string.Empty;
+                }
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = $"Failed to enumerate ports: {ex.Message}";
+            }
+        }
+
+        private void RefreshPortsButton_Click(object sender, RoutedEventArgs e)
+        {
+            PopulateComPorts();
         }
 
         private void UpdateSystemTimeDisplay()
@@ -47,7 +77,8 @@ namespace GPS_3
             {
                 if (_serial is not null && _serial.IsOpen) return;
 
-                var port = ComPortTextBox.Text.Trim();
+                // read port from ComboBox (editable) or its selected item
+                var port = (ComPortComboBox.SelectedItem as string) ?? ComPortComboBox.Text.Trim();
                 var baud = int.TryParse(BaudTextBox.Text, out var b) ? b : 9600;
 
                 // use a local, strongly-typed variable so the compiler resolves the DataReceived event
