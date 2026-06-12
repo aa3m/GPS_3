@@ -22,7 +22,7 @@ namespace GPS_3
             try
             {
                 // Use AppWindow.Resize because WinUI Window does not expose Width/Height properties
-                this.AppWindow?.Resize(new SizeInt32 { Width = 1860, Height = 1020 });
+                this.AppWindow?.Resize(new SizeInt32 { Width = 1860, Height = 720 });
             }
             catch
             {
