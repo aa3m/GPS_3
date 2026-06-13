@@ -2,32 +2,57 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
+using System.IO;
 using System.IO.Ports;
-using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
-using Windows.Graphics; // added for SizeInt32
+using Windows.Graphics; // for SizeInt32
 
 namespace GPS_3
 {
     public sealed partial class MainWindow : Window
     {
-        private System.IO.Ports.SerialPort? _serial;
+        private SerialPort? _serial;
         private DateTime? _latestGpsUtc;
         private readonly DispatcherQueue _uiQueue;
+
+        private const string SettingsFolderName = "GPS_3";
+        private const string SettingsFileName = "settings.json";
+
+        private record WindowSizeSettings(int Width, int Height);
 
         public MainWindow()
         {
             InitializeComponent();
-            // Set size in code-behind (WinUI Window does not support Width/Height in XAML)
+
+            // Try to restore last size
             try
             {
-                // Use AppWindow.Resize because WinUI Window does not expose Width/Height properties
-                this.AppWindow?.Resize(new SizeInt32 { Width = 1860, Height = 720 });
+                var settings = LoadWindowSize();
+                if (settings is not null && settings.Width > 0 && settings.Height > 0)
+                {
+                    try
+                    {
+                        this.AppWindow?.Resize(new SizeInt32 { Width = settings.Width, Height = settings.Height });
+                    }
+                    catch
+                    {
+                        // ignore if Resize not available
+                    }
+                }
+                else
+                {
+                    // sensible default
+                    try { this.AppWindow?.Resize(new SizeInt32 { Width = 800, Height = 520 }); } catch { }
+                }
             }
             catch
             {
-                // ignore if AppWindow/Resize unavailable (platform/tooling differences)
+                // ignore restore errors
             }
+
+            // Persist size on close
+            this.Closed += MainWindow_Closed;
 
             // populate COM port list
             PopulateComPorts();
@@ -39,16 +64,97 @@ namespace GPS_3
             timer.Start();
         }
 
+        private void MainWindow_Closed(object? sender, WindowEventArgs e)
+        {
+            try
+            {
+                SaveWindowSize();
+            }
+            catch
+            {
+                // ignore save errors
+            }
+        }
+
+        private WindowSizeSettings? LoadWindowSize()
+        {
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), SettingsFolderName);
+            string path = Path.Combine(folder, SettingsFileName);
+            if (!File.Exists(path)) return null;
+
+            try
+            {
+                var json = File.ReadAllText(path);
+                return JsonSerializer.Deserialize<WindowSizeSettings>(json);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private void SaveWindowSize()
+        {
+            try
+            {
+                int w = 0, h = 0;
+
+                // Prefer AppWindow size (physical pixels) when available
+                try
+                {
+                    var s = this.AppWindow?.Size;
+                    if (s != null)
+                    {
+                        w = s.Value.Width;
+                        h = s.Value.Height;
+                    }
+                }
+                catch
+                {
+                    // ignore
+                }
+
+                // Fallback to rendered content size (DIPs -> approximate integer)
+                if (w <= 0 || h <= 0)
+                {
+                    try
+                    {
+                        if (this.Content is FrameworkElement fe)
+                        {
+                            w = Math.Max(1, (int)Math.Round(fe.ActualWidth));
+                            h = Math.Max(1, (int)Math.Round(fe.ActualHeight));
+                        }
+                    }
+                    catch
+                    {
+                        // ignore
+                    }
+                }
+
+                if (w <= 0) w = 1200;
+                if (h <= 0) h = 720;
+
+                var settings = new WindowSizeSettings(w, h);
+
+                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), SettingsFolderName);
+                Directory.CreateDirectory(folder);
+                var path = Path.Combine(folder, SettingsFileName);
+                var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+                File.WriteAllText(path, json);
+            }
+            catch
+            {
+                // swallow errors
+            }
+        }
+
         private void PopulateComPorts()
         {
             try
             {
                 var ports = SerialPort.GetPortNames();
                 ComPortComboBox.ItemsSource = ports;
-                if (ports.Length > 0)
-                {
-                    ComPortComboBox.SelectedIndex = 0;
-                }
+                if (ports.Length > 0) ComPortComboBox.SelectedIndex = 0;
                 else
                 {
                     ComPortComboBox.SelectedIndex = -1;
@@ -61,15 +167,9 @@ namespace GPS_3
             }
         }
 
-        private void RefreshPortsButton_Click(object sender, RoutedEventArgs e)
-        {
-            PopulateComPorts();
-        }
+        private void RefreshPortsButton_Click(object sender, RoutedEventArgs e) => PopulateComPorts();
 
-        private void UpdateSystemTimeDisplay()
-        {
-            SystemTimeText.Text = DateTime.UtcNow.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
-        }
+        private void UpdateSystemTimeDisplay() => SystemTimeText.Text = DateTime.UtcNow.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
 
         private void ConnectButton_Click(object sender, RoutedEventArgs e)
         {
@@ -77,12 +177,10 @@ namespace GPS_3
             {
                 if (_serial is not null && _serial.IsOpen) return;
 
-                // read port from ComboBox (editable) or its selected item
                 var port = (ComPortComboBox.SelectedItem as string) ?? ComPortComboBox.Text.Trim();
                 var baud = int.TryParse(BaudTextBox.Text, out var b) ? b : 9600;
 
-                // use a local, strongly-typed variable so the compiler resolves the DataReceived event
-                var sp = new System.IO.Ports.SerialPort(port, baud)
+                var sp = new SerialPort(port, baud)
                 {
                     NewLine = "\r\n",
                     ReadTimeout = 2000,
@@ -93,7 +191,6 @@ namespace GPS_3
                 sp.DataReceived += Serial_DataReceived;
                 sp.Open();
 
-                // store the opened port in the field
                 _serial = sp;
 
                 ConnectButton.IsEnabled = false;
@@ -112,8 +209,7 @@ namespace GPS_3
             {
                 if (_serial is null) return;
 
-                // use pattern matching to get a non-null, strongly-typed local variable
-                if (_serial is System.IO.Ports.SerialPort sp)
+                if (_serial is SerialPort sp)
                 {
                     sp.DataReceived -= Serial_DataReceived;
                     sp.Close();
@@ -121,7 +217,6 @@ namespace GPS_3
                 }
 
                 _serial = null;
-
                 ConnectButton.IsEnabled = true;
                 DisconnectButton.IsEnabled = false;
                 UpdateSystemTimeButton.IsEnabled = false;
@@ -137,7 +232,7 @@ namespace GPS_3
         {
             try
             {
-                var sp = sender as System.IO.Ports.SerialPort;
+                var sp = sender as SerialPort;
                 if (sp is null) return;
 
                 while (sp.BytesToRead > 0)
@@ -232,8 +327,11 @@ namespace GPS_3
             }
 
             bool ok = SetSystemTimeUtc(_latestGpsUtc.Value);
-            StatusText.Text = ok ? "System time updated" : $"Failed to set system time (last error: {Marshal.GetLastWin32Error()})";
+            StatusText.Text = ok ? "System time updated" : $"Failed to set system time (last error: {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})";
         }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetSystemTime(ref SYSTEMTIME st);
 
         private bool SetSystemTimeUtc(DateTime utc)
         {
@@ -250,14 +348,10 @@ namespace GPS_3
                 Milliseconds = (ushort)t.Millisecond
             };
 
-            bool result = SetSystemTime(ref st);
-            return result;
+            return SetSystemTime(ref st);
         }
 
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool SetSystemTime(ref SYSTEMTIME st);
-
-        [StructLayout(LayoutKind.Sequential)]
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         private struct SYSTEMTIME
         {
             public ushort Year;
