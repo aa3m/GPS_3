@@ -68,6 +68,10 @@
             "assemblyVersion": "8.0.0.0",
             "fileVersion": "8.0.2826.26413"
           },
+          "System.Memory.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.2826.26413"
+          },
           "System.ObjectModel.dll": {
             "assemblyVersion": "8.0.0.0",
             "fileVersion": "8.0.2826.26413"
@@ -89,6 +93,14 @@
             "fileVersion": "8.0.2826.26413"
           },
           "System.Security.Cryptography.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.2826.26413"
+          },
+          "System.Text.Encodings.Web.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.2826.26413"
+          },
+          "System.Text.Json.dll": {
             "assemblyVersion": "8.0.0.0",
             "fileVersion": "8.0.2826.26413"
           },
