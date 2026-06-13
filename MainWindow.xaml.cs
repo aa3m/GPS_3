@@ -7,6 +7,8 @@ using System.IO.Ports;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Windows.Graphics; // for SizeInt32
+using WinRT.Interop;
+using Microsoft.UI.Windowing;
 
 namespace GPS_3
 {
@@ -25,31 +27,8 @@ namespace GPS_3
         {
             InitializeComponent();
 
-            // Try to restore last size
-            try
-            {
-                var settings = LoadWindowSize();
-                if (settings is not null && settings.Width > 0 && settings.Height > 0)
-                {
-                    try
-                    {
-                        this.AppWindow?.Resize(new SizeInt32 { Width = settings.Width, Height = settings.Height });
-                    }
-                    catch
-                    {
-                        // ignore if Resize not available
-                    }
-                }
-                else
-                {
-                    // sensible default
-                    try { this.AppWindow?.Resize(new SizeInt32 { Width = 800, Height = 520 }); } catch { }
-                }
-            }
-            catch
-            {
-                // ignore restore errors
-            }
+            // Defer restore until window is activated so AppWindow is available
+            this.Activated += MainWindow_Activated;
 
             // Persist size on close
             this.Closed += MainWindow_Closed;
@@ -64,6 +43,45 @@ namespace GPS_3
             timer.Start();
         }
 
+        private void MainWindow_Activated(object? sender, WindowActivatedEventArgs e)
+        {
+            try
+            {
+                // Only run once
+                this.Activated -= MainWindow_Activated;
+
+                var settings = LoadWindowSize();
+                var appWindow = GetAppWindow();
+
+                if (settings is not null && settings.Width > 0 && settings.Height > 0)
+                {
+                    if (appWindow != null)
+                    {
+                        try
+                        {
+                            appWindow.Resize(new SizeInt32 { Width = settings.Width, Height = settings.Height });
+                        }
+                        catch
+                        {
+                            // ignore resize errors
+                        }
+                    }
+                }
+                else
+                {
+                    // sensible default
+                    if (appWindow != null)
+                    {
+                        try { appWindow.Resize(new SizeInt32 { Width = 800, Height = 520 }); } catch { }
+                    }
+                }
+            }
+            catch
+            {
+                // ignore restore errors
+            }
+        }
+
         private void MainWindow_Closed(object? sender, WindowEventArgs e)
         {
             try
@@ -73,6 +91,21 @@ namespace GPS_3
             catch
             {
                 // ignore save errors
+            }
+        }
+
+        private AppWindow? GetAppWindow()
+        {
+            try
+            {
+                var hwnd = WindowNative.GetWindowHandle(this);
+                // Use Win32Interop.GetWindowIdFromWindow to obtain the WindowId from an HWND
+                var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
+                return AppWindow.GetFromWindowId(windowId);
+            }
+            catch
+            {
+                return null;
             }
         }
 
@@ -102,11 +135,12 @@ namespace GPS_3
                 // Prefer AppWindow size (physical pixels) when available
                 try
                 {
-                    var s = this.AppWindow?.Size;
-                    if (s != null)
+                    var appWindow = GetAppWindow();
+                    if (appWindow != null)
                     {
-                        w = s.Value.Width;
-                        h = s.Value.Height;
+                        var s = appWindow.Size;
+                        w = s.Width;
+                        h = s.Height;
                     }
                 }
                 catch
