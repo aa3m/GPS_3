@@ -67,8 +67,13 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <!-- Only enable trimming when publishing self-contained to a single RuntimeIdentifier -->
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug' and '$(SelfContained)' == 'true' and '$(RuntimeIdentifier)' != ''">True</PublishTrimmed>
+    <StartupObject>GPS_3.Program</StartupObject>
+    <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
   </PropertyGroup>
   <ItemGroup>
     <PRIResource Remove="GPS_3 standalone\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\.nuget\packages\microsoft.windowsappsdk.base\2.0.4\buildTransitive\Microsoft.WindowsAppSDK.SingleFile.targets" Link="Microsoft.WindowsAppSDK.SingleFile.targets" />
   </ItemGroup>
 </Project>
