@@ -74,6 +74,10 @@
     <PRIResource Remove="GPS_3 standalone\**" />
   </ItemGroup>
   <ItemGroup>
+    <None Remove="Properties\PublishProfiles\win-arm64.pubxml" />
+    <None Remove="Properties\PublishProfiles\win-x86.pubxml" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="..\..\..\.nuget\packages\microsoft.windowsappsdk.base\2.0.4\buildTransitive\Microsoft.WindowsAppSDK.SingleFile.targets" Link="Microsoft.WindowsAppSDK.SingleFile.targets" />
   </ItemGroup>
 </Project>
