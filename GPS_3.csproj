@@ -69,6 +69,7 @@
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug' and '$(SelfContained)' == 'true' and '$(RuntimeIdentifier)' != ''">True</PublishTrimmed>
     <StartupObject>GPS_3.Program</StartupObject>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
+    <WindowsPackageType>None</WindowsPackageType>
   </PropertyGroup>
   <ItemGroup>
     <PRIResource Remove="GPS_3 standalone\**" />
