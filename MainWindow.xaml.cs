@@ -200,7 +200,30 @@ namespace GPS_3
 
         private void RefreshPortsButton_Click(object sender, RoutedEventArgs e) => PopulateComPorts();
 
-        private void UpdateSystemTimeDisplay() => SystemTimeText.Text = DateTime.UtcNow.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+        // Update system time display and difference
+        private void UpdateSystemTimeDisplay()
+        {
+            SystemTimeText.Text = DateTime.UtcNow.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            UpdateTimeDifferenceDisplay();
+        }
+
+        // New: compute and display difference between GPS local time and PC system time
+        private void UpdateTimeDifferenceDisplay()
+        {
+            if (_latestGpsUtc is null)
+            {
+                TimeDiffText.Text = "n/a";
+                return;
+            }
+
+            var gpsLocal = _latestGpsUtc.Value.ToLocalTime();
+            var sysLocal = DateTime.Now;
+            var diff = gpsLocal - sysLocal;
+            var sign = diff.TotalSeconds >= 0 ? "+" : "-";
+            var adiff = diff.Duration();
+            int hours = (int)adiff.TotalHours;
+            TimeDiffText.Text = $"{sign}{hours:D2}:{adiff.Minutes:D2}:{adiff.Seconds:D2}";
+        }
 
         private void ConnectButton_Click(object sender, RoutedEventArgs e)
         {
@@ -312,6 +335,9 @@ namespace GPS_3
                     GpsLocalText.Text = utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
                     UpdateSystemTimeButton.IsEnabled = true;
                     StatusText.Text = "GPS time parsed";
+
+                    // Update the time difference display whenever new GPS time arrives
+                    UpdateTimeDifferenceDisplay();
                 }
                 else
                 {
