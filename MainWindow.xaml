@@ -46,6 +46,6 @@
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button x:Name="UpdateSystemTimeButton" Content="Set PC Time from GPS" Click="UpdateSystemTimeButton_Click" IsEnabled="False"/>
             <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="Gray"/>
-        </StackPanel>
+         </StackPanel>
     </Grid>
 </Window>
