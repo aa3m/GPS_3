@@ -16,7 +16,7 @@
             <ComboBox x:Name="ComPortComboBox" Width="120" IsEditable="True" HorizontalAlignment="Left"/>
             <Button x:Name="RefreshPortsButton" Content="Refresh" Click="RefreshPortsButton_Click"/>
             <TextBlock VerticalAlignment="Center" Text="Baud:"/>
-            <TextBox x:Name="BaudTextBox" Width="80" Text="9600"/>
+            <TextBox x:Name="BaudTextBox" Width="80" Text="9600" IsReadOnly="True"/>
             <Button x:Name="ConnectButton" Content="Connect" Click="ConnectButton_Click"/>
             <Button x:Name="DisconnectButton" Content="Disconnect" Click="DisconnectButton_Click" IsEnabled="False"/>
         </StackPanel>
@@ -43,7 +43,7 @@
 
                 <!-- New: display difference between GPS local time and PC system time -->
                 <StackPanel>
-                    <TextBlock Text="GPS - PC Time:" FontWeight="SemiBold"/>
+                    <TextBlock Text="GPS relative to PC Time:" FontWeight="SemiBold"/>
                     <TextBlock x:Name="TimeDiffText" Text="n/a"/>
                 </StackPanel>
             </StackPanel>

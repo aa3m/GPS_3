@@ -232,7 +232,7 @@ namespace GPS_3
                 if (_serial is not null && _serial.IsOpen) return;
 
                 var port = (ComPortComboBox.SelectedItem as string) ?? ComPortComboBox.Text.Trim();
-                var baud = int.TryParse(BaudTextBox.Text, out var b) ? b : 9600;
+                const int baud = 9600; // fixed static baud rate
 
                 var sp = new SerialPort(port, baud)
                 {
