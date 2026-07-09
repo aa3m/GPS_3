@@ -2,7 +2,7 @@
   <PropertyGroup>
 	    <WindowsPackageType>None</WindowsPackageType><!-- add this --> 
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>GPS_3</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -45,7 +45,7 @@
     <ProjectCapability Include="Msix" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.1839" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2270" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.2.0" />
     <!-- Add the System.IO.Ports package so SerialPort type is available -->
     <PackageReference Include="System.IO.Ports" Version="10.0.9" />
