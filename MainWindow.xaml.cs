@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml;
 using System.IO.Ports;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Windows.Graphics; // for SizeInt32
+using Windows.Graphics; // for SizeInt32 and PointInt32
 using WinRT.Interop;
 
 namespace GPS_3
@@ -18,7 +18,8 @@ namespace GPS_3
         private const string SettingsFolderName = "GPS_3";
         private const string SettingsFileName = "settings.json";
 
-        private record WindowSizeSettings(int Width, int Height);
+        // Persist width, height and position X/Y
+        private record WindowSizeSettings(int Width, int Height, int X, int Y);
 
         public MainWindow()
         {
@@ -56,11 +57,13 @@ namespace GPS_3
                     {
                         try
                         {
-                            appWindow.Resize(new SizeInt32 { Width = settings.Width, Height = settings.Height });
+                            // try to move then resize
+                            try { appWindow.Move(new PointInt32 { X = settings.X, Y = settings.Y }); } catch { }
+                            try { appWindow.Resize(new SizeInt32 { Width = settings.Width, Height = settings.Height }); } catch { }
                         }
                         catch
                         {
-                            // ignore resize errors
+                            // ignore resize/move errors
                         }
                     }
                 }
@@ -127,17 +130,20 @@ namespace GPS_3
         {
             try
             {
-                int w = 0, h = 0;
+                int w = 0, h = 0, x = 0, y = 0;
 
-                // Prefer AppWindow size (physical pixels) when available
+                // Prefer AppWindow size/position (physical pixels) when available
                 try
                 {
                     var appWindow = GetAppWindow();
                     if (appWindow != null)
                     {
                         var s = appWindow.Size;
+                        var p = appWindow.Position;
                         w = s.Width;
                         h = s.Height;
+                        x = p.X;
+                        y = p.Y;
                     }
                 }
                 catch
@@ -162,10 +168,11 @@ namespace GPS_3
                     }
                 }
 
+                // If position not captured, leave at 0 (system will place window)
                 if (w <= 0) w = 1200;
                 if (h <= 0) h = 720;
 
-                var settings = new WindowSizeSettings(w, h);
+                var settings = new WindowSizeSettings(w, h, x, y);
 
                 var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), SettingsFolderName);
                 Directory.CreateDirectory(folder);
@@ -232,7 +239,7 @@ namespace GPS_3
                 if (_serial is not null && _serial.IsOpen) return;
 
                 var port = (ComPortComboBox.SelectedItem as string) ?? ComPortComboBox.Text.Trim();
-                const int baud = 9600; // fixed static baud rate
+                var baud = int.TryParse(BaudTextBox.Text, out var b) ? b : 9600;
 
                 var sp = new SerialPort(port, baud)
                 {
