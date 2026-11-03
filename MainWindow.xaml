@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:GPS_3"
     Title="GPS Time Sync for portable digital mode operations. V1.4 for WE3D de AA3M">
+
     <Grid Padding="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
