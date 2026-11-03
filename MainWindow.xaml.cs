@@ -21,6 +21,9 @@ namespace GPS_3
         // Persist width, height and position X/Y
         private record WindowSizeSettings(int Width, int Height, int X, int Y);
 
+        private DispatcherQueueTimer? _autoSyncTimer;
+        private bool _autoSyncEnabled;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -34,11 +37,17 @@ namespace GPS_3
             // populate COM port list
             PopulateComPorts();
 
+            AutoSyncIntervalComboBox.ItemsSource = Enumerable.Range(1, 999);
+            AutoSyncIntervalComboBox.SelectedItem = 1;
+
             _uiQueue = DispatcherQueue.GetForCurrentThread();
             UpdateSystemTimeDisplay();
             var timer = new System.Timers.Timer(1000);
             timer.Elapsed += (_, __) => _uiQueue.TryEnqueue(() => UpdateSystemTimeDisplay());
             timer.Start();
+
+            _autoSyncTimer = _uiQueue.CreateTimer();
+            _autoSyncTimer.Tick += AutoSyncTimer_Tick;
         }
 
         private void MainWindow_Activated(object? sender, WindowActivatedEventArgs e)
@@ -392,6 +401,69 @@ namespace GPS_3
 
             bool ok = SetSystemTimeUtc(_latestGpsUtc.Value);
             StatusText.Text = ok ? "System time updated" : $"Failed to set system time (last error: {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})";
+        }
+
+        private void AutoSyncButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_autoSyncEnabled)
+            {
+                DisableAutomaticTimeSync();
+                return;
+            }
+
+            if (AutoSyncIntervalComboBox.SelectedItem is not int intervalMinutes ||
+                intervalMinutes < 1 ||
+                intervalMinutes > 999)
+            {
+                StatusText.Text = "Select an interval from 1 to 999 minutes";
+                return;
+            }
+
+            if (_autoSyncTimer is null)
+            {
+                StatusText.Text = "Automatic synchronization is unavailable";
+                return;
+            }
+
+            _autoSyncTimer.Interval = TimeSpan.FromMinutes(intervalMinutes);
+            _autoSyncTimer.Start();
+
+            _autoSyncEnabled = true;
+            AutoSyncIntervalComboBox.IsEnabled = false;
+            AutoSyncButton.Content = "Turn Auto-sync OFF";
+            StatusText.Text = $"Automatic sync enabled: every {intervalMinutes} minute(s)";
+        }
+
+        private void DisableAutomaticTimeSync()
+        {
+            _autoSyncTimer?.Stop();
+
+            _autoSyncEnabled = false;
+            AutoSyncIntervalComboBox.IsEnabled = true;
+            AutoSyncButton.Content = "Turn Auto-sync ON";
+            StatusText.Text = "Automatic sync disabled";
+        }
+
+        private void AutoSyncTimer_Tick(DispatcherQueueTimer sender, object args)
+        {
+            if (!_autoSyncEnabled)
+            {
+                return;
+            }
+
+            if (_latestGpsUtc is null)
+            {
+                StatusText.Text = "Automatic sync waiting for valid GPS time";
+                return;
+            }
+
+            bool ok = SetSystemTimeUtc(_latestGpsUtc.Value);
+
+            StatusText.Text = ok
+                ? $"System time automatically updated at {DateTime.Now:HH:mm:ss}"
+                : $"Automatic sync failed (last error: {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})";
+
+            UpdateSystemTimeDisplay();
         }
 
         [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
