@@ -18,8 +18,13 @@ namespace GPS_3
         private const string SettingsFolderName = "GPS_3";
         private const string SettingsFileName = "settings.json";
 
-        // Persist width, height and position X/Y
-        private record WindowSizeSettings(int Width, int Height, int X, int Y);
+        // Persist width, height, position X/Y, and the auto-sync interval.
+        private record WindowSizeSettings(
+            int Width,
+            int Height,
+            int X,
+            int Y,
+            int AutoSyncInterval = 1);
 
         private DispatcherQueueTimer? _autoSyncTimer;
         private bool _autoSyncEnabled;
@@ -58,6 +63,14 @@ namespace GPS_3
                 this.Activated -= MainWindow_Activated;
 
                 var settings = LoadWindowSize();
+
+                if (settings is not null &&
+                    settings.AutoSyncInterval >= 1 &&
+                    settings.AutoSyncInterval <= 999)
+                {
+                    AutoSyncIntervalComboBox.SelectedItem = settings.AutoSyncInterval;
+                }
+
                 var appWindow = GetAppWindow();
 
                 if (settings is not null && settings.Width > 0 && settings.Height > 0)
@@ -66,28 +79,58 @@ namespace GPS_3
                     {
                         try
                         {
-                            // try to move then resize
-                            try { appWindow.Move(new PointInt32 { X = settings.X, Y = settings.Y }); } catch { }
-                            try { appWindow.Resize(new SizeInt32 { Width = settings.Width, Height = settings.Height }); } catch { }
+                            try
+                            {
+                                appWindow.Move(new PointInt32
+                                {
+                                    X = settings.X,
+                                    Y = settings.Y
+                                });
+                            }
+                            catch
+                            {
+                            }
+
+                            try
+                            {
+                                appWindow.Resize(new SizeInt32
+                                {
+                                    Width = settings.Width,
+                                    Height = settings.Height
+                                });
+                            }
+                            catch
+                            {
+                            }
                         }
                         catch
                         {
-                            // ignore resize/move errors
+                            // Ignore resize/move errors.
                         }
                     }
                 }
                 else
                 {
-                    // sensible default
+                    // Sensible default.
                     if (appWindow != null)
                     {
-                        try { appWindow.Resize(new SizeInt32 { Width = 800, Height = 520 }); } catch { }
+                        try
+                        {
+                            appWindow.Resize(new SizeInt32
+                            {
+                                Width = 800,
+                                Height = 520
+                            });
+                        }
+                        catch
+                        {
+                        }
                     }
                 }
             }
             catch
             {
-                // ignore restore errors
+                // Ignore restore errors.
             }
         }
 
@@ -139,33 +182,38 @@ namespace GPS_3
         {
             try
             {
-                int w = 0, h = 0, x = 0, y = 0;
+                int w = 0;
+                int h = 0;
+                int x = 0;
+                int y = 0;
 
-                // Prefer AppWindow size/position (physical pixels) when available
+                // Prefer AppWindow size/position when available.
                 try
                 {
                     var appWindow = GetAppWindow();
+
                     if (appWindow != null)
                     {
-                        var s = appWindow.Size;
-                        var p = appWindow.Position;
-                        w = s.Width;
-                        h = s.Height;
-                        x = p.X;
-                        y = p.Y;
+                        var size = appWindow.Size;
+                        var position = appWindow.Position;
+
+                        w = size.Width;
+                        h = size.Height;
+                        x = position.X;
+                        y = position.Y;
                     }
                 }
                 catch
                 {
-                    // ignore
+                    // Ignore AppWindow errors.
                 }
 
-                // Fallback to rendered content size (DIPs -> approximate integer)
+                // Fallback to rendered content size.
                 if (w <= 0 || h <= 0)
                 {
                     try
                     {
-                        if (this.Content is FrameworkElement fe)
+                        if (Content is FrameworkElement fe)
                         {
                             w = Math.Max(1, (int)Math.Round(fe.ActualWidth));
                             h = Math.Max(1, (int)Math.Round(fe.ActualHeight));
@@ -173,25 +221,55 @@ namespace GPS_3
                     }
                     catch
                     {
-                        // ignore
+                        // Ignore fallback errors.
                     }
                 }
 
-                // If position not captured, leave at 0 (system will place window)
-                if (w <= 0) w = 1200;
-                if (h <= 0) h = 720;
+                if (w <= 0)
+                {
+                    w = 1200;
+                }
 
-                var settings = new WindowSizeSettings(w, h, x, y);
+                if (h <= 0)
+                {
+                    h = 720;
+                }
 
-                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), SettingsFolderName);
+                int autoSyncInterval = 1;
+
+                if (AutoSyncIntervalComboBox.SelectedItem is int selectedInterval &&
+                    selectedInterval >= 1 &&
+                    selectedInterval <= 999)
+                {
+                    autoSyncInterval = selectedInterval;
+                }
+
+                var settings = new WindowSizeSettings(
+                    w,
+                    h,
+                    x,
+                    y,
+                    autoSyncInterval);
+
+                var folder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    SettingsFolderName);
+
                 Directory.CreateDirectory(folder);
+
                 var path = Path.Combine(folder, SettingsFileName);
-                var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+                var json = JsonSerializer.Serialize(
+                    settings,
+                    new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+
                 File.WriteAllText(path, json);
             }
             catch
             {
-                // swallow errors
+                // Swallow save errors.
             }
         }
 
