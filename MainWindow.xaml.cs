@@ -365,9 +365,16 @@ namespace GPS_3
                 }
 
                 _serial = null;
+
+                if (_autoSyncEnabled)
+                {
+                    DisableAutomaticTimeSync();
+                }
+
                 ConnectButton.IsEnabled = true;
                 DisconnectButton.IsEnabled = false;
                 UpdateSystemTimeButton.IsEnabled = false;
+                AutoSyncButton.IsEnabled = false;
                 StatusText.Text = "Disconnected";
             }
             catch (Exception ex)
@@ -417,7 +424,7 @@ namespace GPS_3
 
                 if (status != "A")
                 {
-                    StatusText.Text = "GPS fix not valid";
+                    InvalidateGpsTime("GPS fix not valid");
                     return;
                 }
 
@@ -428,8 +435,8 @@ namespace GPS_3
                     GpsUtcText.Text = utc.ToString("yyyy-MM-dd HH:mm:ss 'UTC'");
                     GpsLocalText.Text = utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
 
-                    UpdateSystemTimeButton.IsEnabled = true;
-                    AutoSyncButton.IsEnabled = true;
+                    UpdateSystemTimeButton.IsEnabled = HasValidComPort();
+                    AutoSyncButton.IsEnabled = HasValidComPort();
 
                     StatusText.Text = "GPS time parsed";
 
@@ -438,9 +445,26 @@ namespace GPS_3
                 }
                 else
                 {
-                    StatusText.Text = "Failed to parse RMC";
+                    InvalidateGpsTime("Failed to parse RMC");
                 }
             }
+        }
+
+        private void InvalidateGpsTime(string status)
+        {
+            _latestGpsUtc = null;
+
+            if (_autoSyncEnabled)
+            {
+                _autoSyncTimer?.Stop();
+                _autoSyncEnabled = false;
+                AutoSyncIntervalComboBox.IsEnabled = true;
+                AutoSyncButton.Content = "Turn Auto-sync ON";
+            }
+
+            UpdateSystemTimeButton.IsEnabled = false;
+            AutoSyncButton.IsEnabled = false;
+            StatusText.Text = status;
         }
 
         private bool TryParseRmcUtc(string timeField, string dateField, out DateTime utc)
@@ -486,6 +510,18 @@ namespace GPS_3
 
         private void AutoSyncButton_Click(object sender, RoutedEventArgs e)
         {
+            if (!HasValidComPort())
+            {
+                if (_autoSyncEnabled)
+                {
+                    DisableAutomaticTimeSync();
+                }
+
+                AutoSyncButton.IsEnabled = false;
+                StatusText.Text = "Automatic sync requires a valid connected COM port";
+                return;
+            }
+
             if (_latestGpsUtc is null)
             {
                 StatusText.Text = "Automatic sync requires a valid GPS time";
@@ -541,7 +577,7 @@ namespace GPS_3
 
             if (_latestGpsUtc is null)
             {
-                StatusText.Text = "Automatic sync waiting for valid GPS time";
+                InvalidateGpsTime("Automatic sync requires a valid GPS time");
                 return;
             }
 
@@ -549,8 +585,7 @@ namespace GPS_3
 
             StatusText.Text = ok
                 ? $"System time automatically updated at {DateTime.Now:HH:mm:ss}"
-                : $"Automatic sync failed (last error: {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})";
-
+                : $"Automatic sync failed (last error: {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}";
             UpdateSystemTimeDisplay();
         }
 
@@ -586,6 +621,19 @@ namespace GPS_3
             public ushort Minute;
             public ushort Second;
             public ushort Milliseconds;
+        }
+
+        private bool HasValidComPort()
+        {
+            if (_serial is null || !_serial.IsOpen)
+            {
+                return false;
+            }
+
+            var portName = _serial.PortName;
+
+            return SerialPort.GetPortNames()
+                .Contains(portName, StringComparer.OrdinalIgnoreCase);
         }
     }
 }
