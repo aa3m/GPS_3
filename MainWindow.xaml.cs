@@ -427,7 +427,10 @@ namespace GPS_3
                     _latestGpsUtc = utc;
                     GpsUtcText.Text = utc.ToString("yyyy-MM-dd HH:mm:ss 'UTC'");
                     GpsLocalText.Text = utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+
                     UpdateSystemTimeButton.IsEnabled = true;
+                    AutoSyncButton.IsEnabled = true;
+
                     StatusText.Text = "GPS time parsed";
 
                     // Update the time difference display whenever new GPS time arrives
@@ -483,6 +486,13 @@ namespace GPS_3
 
         private void AutoSyncButton_Click(object sender, RoutedEventArgs e)
         {
+            if (_latestGpsUtc is null)
+            {
+                StatusText.Text = "Automatic sync requires a valid GPS time";
+                AutoSyncButton.IsEnabled = false;
+                return;
+            }
+
             if (_autoSyncEnabled)
             {
                 DisableAutomaticTimeSync();
