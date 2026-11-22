@@ -1,10 +1,10 @@
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Windowing;
-using Microsoft.UI.Xaml;
 using System.IO.Ports;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Windows.Graphics; // for SizeInt32 and PointInt32
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Windows.Graphics;
 using WinRT.Interop;
 
 namespace GPS_3

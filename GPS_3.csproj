@@ -2,7 +2,7 @@
   <PropertyGroup>
 	    <WindowsPackageType>None</WindowsPackageType><!-- add this --> 
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows10.0.18362.1</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>GPS_3</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -50,6 +50,10 @@
     <!-- Add the System.IO.Ports package so SerialPort type is available -->
     <PackageReference Include="System.IO.Ports" Version="10.0.9" />
   </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <WebView2UseWinRT>False</WebView2UseWinRT>
+    <WebView2EnableCsWinRTProjection>True</WebView2EnableCsWinRTProjection>
+  </PropertyGroup>
 
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
@@ -71,6 +75,10 @@
     <StartupObject>GPS_3.Program</StartupObject>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <WindowsPackageType>None</WindowsPackageType>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <UseWindowsForms>False</UseWindowsForms>
+    <UseWPF>False</UseWPF>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'">
     <IsPublishable>True</IsPublishable>
@@ -100,10 +108,8 @@
     <PRIResource Remove="GPS_3 standalone\**" />
   </ItemGroup>
   <ItemGroup>
+    <None Remove="Properties\PublishProfiles\FolderProfile.pubxml" />
     <None Remove="Properties\PublishProfiles\win-arm64.pubxml" />
     <None Remove="Properties\PublishProfiles\win-x86.pubxml" />
   </ItemGroup>
-  <ItemGroup>
-    <None Include="..\..\..\.nuget\packages\microsoft.windowsappsdk.base\2.0.4\buildTransitive\Microsoft.WindowsAppSDK.SingleFile.targets" Link="Microsoft.WindowsAppSDK.SingleFile.targets" />
-  </ItemGroup>
-</Project>
+  </Project>
